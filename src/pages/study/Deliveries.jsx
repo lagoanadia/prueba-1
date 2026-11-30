@@ -14,7 +14,8 @@ export default function Deliveries({ data, update, subjects, course = null, exam
   const today = todayISO()
   // Los exámenes son un widget aparte: aquí solo salen los que cuadran con este modo
   const all = (data.assignments ?? []).filter((a) => (course ? a.course === course : true) && ((a.kind === 'examen') === exams))
-  const pending = all.filter((a) => !a.done && !a.tick).sort((a, b) => a.due.localeCompare(b.due))
+  // Un examen que ya pasó no se muestra: va al historial (reloj)
+  const pending = all.filter((a) => !a.done && !a.tick && !(a.kind === 'examen' && a.due < today)).sort((a, b) => a.due.localeCompare(b.due))
   const ticked = all.filter((a) => !a.done && a.tick).sort((a, b) => a.due.localeCompare(b.due))
   const done = all.filter((a) => a.done)
   const [form, setForm] = useState(null) // null cerrado · { id?, title, course, due, kind }
@@ -24,7 +25,8 @@ export default function Deliveries({ data, update, subjects, course = null, exam
   const upd = useRef(update)
   upd.current = update
   useEffect(() => {
-    const commit = () => upd.current((d) => ((d.assignments ?? []).some((a) => a.tick && !a.done) ? { ...d, assignments: d.assignments.map((a) => (a.tick && !a.done ? { ...a, done: true, doneAt: a.tickAt ?? today, tick: false, tickAt: null } : a)) } : d))
+    const past = (a) => a.kind === 'examen' && a.due < today && !a.done // exámenes cuya fecha ya pasó
+    const commit = () => upd.current((d) => ((d.assignments ?? []).some((a) => (a.tick && !a.done) || past(a)) ? { ...d, assignments: d.assignments.map((a) => (past(a) && !a.tick ? { ...a, done: true, doneAt: a.due } : a.tick && !a.done ? { ...a, done: true, doneAt: a.tickAt ?? today, tick: false, tickAt: null } : a)) } : d))
     commit() // lo marcado en una visita anterior ya cuenta como entregado
     return commit // y al salir de la pantalla, lo de esta visita
   }, []) // eslint-disable-line react-hooks/exhaustive-deps

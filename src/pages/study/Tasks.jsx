@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Icon from '../../components/Icon.jsx'
 import History from '../../components/History.jsx'
 import DatePicker from '../../components/DatePicker.jsx'
@@ -9,7 +9,7 @@ import { soft } from './helpers.js'
 /**
  * Tareas: una caja por asignatura o por etiqueta (el nombre que quieras; las demás van en «Otras»), cada una con sus tareas por orden de fecha.
  * Cada tarea es de una asignatura (o de ninguna). Lo de hoy se ve destacado.
- * Al marcar una tarea se va al historial (reloj). El lápiz y la papelera siempre están en su sitio.
+ * Al marcar una tarea queda abajo en «Hechas» (se recupera con un toque) y, al salir de la pantalla, pasa al historial (reloj). El lápiz y la papelera siempre están en su sitio.
  * data.tasks = [{ id, course | null (sigla de asignatura o nombre de etiqueta), courses: [course] (por compatibilidad), title, due?, done, doneAt? }]
  * data.taskLabels = [{ name, color }]: etiquetas propias
  * Dos vistas (por asignatura / por orden de fecha) y una franja «Hoy» arriba: lo que arrastras ahí lleva planDay = hoy (mañana ya no cuenta) y planAt para ordenar.
@@ -18,7 +18,15 @@ export default function Tasks({ data, update, subjects }) {
   const today = todayISO()
   const all = data.tasks ?? []
   const done = all.filter((t) => t.done).sort((a, b) => (b.doneAt ?? '').localeCompare(a.doneAt ?? ''))
-  const pending = all.filter((t) => !t.done)
+  const pending = all.filter((t) => !t.done && !t.tick)
+  const ticked = all.filter((t) => !t.done && t.tick) // marcadas en esta visita: se pueden recuperar hasta que salgas de la pantalla
+  const upd = useRef(update)
+  upd.current = update
+  useEffect(() => {
+    const commit = () => upd.current((d) => ((d.tasks ?? []).some((t) => t.tick && !t.done) ? { ...d, tasks: d.tasks.map((t) => (t.tick && !t.done ? { ...t, done: true, doneAt: t.tickAt ?? todayISO(), tick: false, tickAt: null } : t)) } : d))
+    commit() // lo marcado en una visita anterior ya está hecho
+    return commit // y al salir de la pantalla, lo de esta visita
+  }, [])
   const labels = data.taskLabels ?? []
   const known = new Set([...subjects.map((s) => s.short), ...labels.map((l) => l.name)])
   // Asignaturas y etiquetas propias juntas, para elegir una al crear o editar
@@ -52,8 +60,9 @@ export default function Tasks({ data, update, subjects }) {
     patch(edit.id, { title: edit.title.trim(), due: edit.due || null, courses: edit.courses, course: edit.courses[0] ?? null })
     setEdit(null)
   }
-  const finish = (id) => patch(id, { done: true, doneAt: today })
-  const restore = (id) => patch(id, { done: false, doneAt: null })
+  const finish = (id) => patch(id, { tick: true, tickAt: today })
+  const unfinish = (id) => patch(id, { tick: false, tickAt: null })
+  const restore = (id) => patch(id, { done: false, doneAt: null, tick: false, tickAt: null })
   const remove = (id) => update((d) => ({ ...d, tasks: (d.tasks ?? []).filter((t) => t.id !== id) }))
   const plan = (id) => patch(id, { planDay: today, planAt: Date.now() })
   const unplan = (id) => patch(id, { planDay: null, planAt: null })
@@ -168,6 +177,18 @@ export default function Tasks({ data, update, subjects }) {
         ))}
         {boxes.length === 0 && <p className="tk-empty">Sin tareas pendientes</p>}
       </div>
+      )}
+      {ticked.length > 0 && (
+        <div className="deliv-done">
+          <span className="deliv-title"><Icon name="check" size={14} strokeWidth={3} />Hechas</span>
+          {ticked.map((t) => (
+            <div key={t.id} className="deliv-row is-ticked" style={{ background: soft(colorOf(t), 42) }} role="button" tabIndex={0} onClick={() => unfinish(t.id)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); unfinish(t.id) } }} aria-label={`Recuperar «${t.title}»`} title="Toca para recuperarla">
+              <span className="deliv-ic" style={{ background: colorOf(t), color: '#fff' }} aria-hidden="true"><Icon name="check" size={16} color="#fff" strokeWidth={3} /></span>
+              <span className="deliv-name w-ellipsis">{coursesOf(t)[0] ? `${coursesOf(t)[0]} · ` : ''}{t.title}</span>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   )
