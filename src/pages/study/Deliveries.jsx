@@ -2,7 +2,6 @@ import Select from '../../components/Select.jsx'
 import DatePicker from '../../components/DatePicker.jsx'
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../../components/Icon.jsx'
-import History from '../../components/History.jsx'
 import { daysUntil, formatLong, formatShort, todayISO } from '../../lib/dates.js'
 import { KINDS, soft } from './helpers.js'
 
@@ -17,7 +16,6 @@ export default function Deliveries({ data, update, subjects, course = null, exam
   // Un examen que ya pasó no se muestra: va al historial (reloj)
   const pending = all.filter((a) => !a.done && !a.tick && !(a.kind === 'examen' && a.due < today)).sort((a, b) => a.due.localeCompare(b.due))
   const ticked = all.filter((a) => !a.done && a.tick).sort((a, b) => a.due.localeCompare(b.due))
-  const done = all.filter((a) => a.done)
   const [form, setForm] = useState(null) // null cerrado · { id?, title, course, due, kind }
   const [kindOpen, setKindOpen] = useState(false)
   const [view, setView] = useState('count') // exámenes: 'count' = el más cercano en grande · 'list' = todos
@@ -44,7 +42,6 @@ export default function Deliveries({ data, update, subjects, course = null, exam
   const remove = (id) => update((d) => ({ ...d, assignments: d.assignments.filter((a) => a.id !== id) }))
   // Marcar: pasa a «Entregadas» (más oscura, debajo) y se puede desmarcar con otro clic; solo al salir de esta pantalla pasa de verdad a hecha
   const tick = (id) => update((d) => ({ ...d, assignments: d.assignments.map((a) => (a.id === id ? { ...a, tick: true, tickAt: today } : a)) }))
-  const restore = (id) => update((d) => ({ ...d, assignments: d.assignments.map((a) => (a.id === id ? { ...a, done: false, doneAt: null, tick: false, tickAt: null } : a)) })) // desde el reloj
   const untick = (id) => update((d) => ({ ...d, assignments: d.assignments.map((a) => (a.id === id ? { ...a, tick: false, tickAt: null } : a)) }))
 
   const daysText = (d) => { const n = daysUntil(d); return n < 0 ? `hace ${-n} d` : n === 0 ? 'hoy' : n === 1 ? 'mañana' : `${n} días` }
@@ -55,7 +52,6 @@ export default function Deliveries({ data, update, subjects, course = null, exam
     <div className="deliv">
       <div className="deliv-head">
         <h2 className="page-h2"><span className="dot-study" aria-hidden="true" />{exams ? 'Exámenes' : 'Próximas entregas'}</h2>
-        <History title={exams ? 'Exámenes hechos' : 'Entregas hechas'} empty={exams ? 'Aún no has hecho ninguno' : 'Aún no has entregado nada'} items={done.map((a) => ({ id: a.id, date: a.doneAt ? formatShort(a.doneAt) : '', text: `${a.course} · ${a.title}` }))} onRestore={restore} />
         <button className="icon-btn" onClick={() => open(null)} aria-label={exams ? 'Añadir examen' : 'Añadir entrega'} title={exams ? 'Añadir examen' : 'Añadir entrega'} disabled={!subjects.length}><Icon name="plus" size={22} /></button>
       </div>
 
