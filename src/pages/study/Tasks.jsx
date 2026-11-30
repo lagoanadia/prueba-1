@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../../components/Icon.jsx'
-import History from '../../components/History.jsx'
 import DatePicker from '../../components/DatePicker.jsx'
 import SubjectPicker from './SubjectPicker.jsx'
 import { daysUntil, formatShort, todayISO } from '../../lib/dates.js'
@@ -17,7 +16,6 @@ import { soft } from './helpers.js'
 export default function Tasks({ data, update, subjects }) {
   const today = todayISO()
   const all = data.tasks ?? []
-  const done = all.filter((t) => t.done).sort((a, b) => (b.doneAt ?? '').localeCompare(a.doneAt ?? ''))
   const pending = all.filter((t) => !t.done && !t.tick)
   const ticked = all.filter((t) => !t.done && t.tick) // marcadas en esta visita: se pueden recuperar hasta que salgas de la pantalla
   const upd = useRef(update)
@@ -62,7 +60,6 @@ export default function Tasks({ data, update, subjects }) {
   }
   const finish = (id) => patch(id, { tick: true, tickAt: today })
   const unfinish = (id) => patch(id, { tick: false, tickAt: null })
-  const restore = (id) => patch(id, { done: false, doneAt: null, tick: false, tickAt: null })
   const remove = (id) => update((d) => ({ ...d, tasks: (d.tasks ?? []).filter((t) => t.id !== id) }))
   const plan = (id) => patch(id, { planDay: today, planAt: Date.now() })
   const unplan = (id) => patch(id, { planDay: null, planAt: null })
@@ -120,8 +117,6 @@ export default function Tasks({ data, update, subjects }) {
             <button type="button" className={view === 'order' ? 'on' : ''} onClick={() => setView('order')} aria-pressed={view === 'order'}>Por orden</button>
           </span>
           <button type="button" className={`icon-btn tk-plus ${open ? 'on' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Añadir una tarea" title="Añadir una tarea"><Icon name="plus" size={18} strokeWidth={2.6} /></button>
-          <History title="Tareas hechas" empty="Aún no has terminado ninguna tarea" onRestore={restore}
-            items={done.map((t) => ({ id: t.id, date: t.doneAt ? formatShort(t.doneAt) : '', text: `${coursesOf(t).length ? coursesOf(t)[0] + ' · ' : ''}${t.title}` }))} />
         </span>
       </div>
 
