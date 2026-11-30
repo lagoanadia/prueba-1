@@ -100,7 +100,6 @@ export default function Tasks({ data, update, subjects }) {
         <button type="button" className="tk-title tk-title-btn" onClick={() => startEdit(t)} title="Editar la tarea">{t.title}</button>
         {tag && coursesOf(t)[0] && <small className="tk-tagc" style={{ color: boxColor, filter: 'brightness(.78)' }}>{coursesOf(t)[0]}</small>}
         {t.due && !isToday && <small className={`tk-when ${late ? 'is-late' : ''}`}>{when(t.due)}</small>}
-        {t.planDay !== today && <button className="tk-ic" onClick={() => plan(t.id)} aria-label={`Pasar «${t.title}» a hoy`} title="Hacer hoy"><Icon name="star" size={15} /></button>}
         <button className="tk-ic" onClick={() => startEdit(t)} aria-label={`Editar «${t.title}»`} title="Editar"><Icon name="pen" size={15} /></button>
         <button className="tk-ic" onClick={() => remove(t.id)} aria-label={`Quitar «${t.title}»`} title="Quitar"><Icon name="trash" size={15} /></button>
       </li>
